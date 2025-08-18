@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Simulador de Crédito Easy</title>
+<style>
+/* Basic reset and typography */
+body {
+  font-family: Arial, sans-serif;
+  margin: 20px;
+  background-color: #f5f5f5;
+}
+#container {
+  max-width: 800px;
+  margin: auto;
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+}
+header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+}
+header img {
+  height: 60px;
+  margin-right: 15px;
+}
+header h1 {
+  margin: 0;
+  font-size: 24px;
+}
+.language-selector {
+  margin-left: auto;
+  padding: 4px;
+}
+form label {
+  display: block;
+  margin-top: 10px;
+  font-weight: bold;
+}
+form input,
+form select {
+  width: 100%;
+  padding: 8px;
+  margin-top: 5px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+}
+button {
+  margin-top: 15px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 4px;
+  background-color: #007BFF;
+  color: white;
+  cursor: pointer;
+}
+button:hover {
+  background-color: #0056b3;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+  font-size: 12px;
+}
+table th,
+table td {
+  border: 1px solid #ddd;
+  padding: 5px;
+  text-align: right;
+}
+table th {
+  background-color: #f2f2f2;
+}
+#summary {
+  margin-top: 15px;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+<div id="container">
+  <header>
+    <img src="f371bdfd-4c40-4d1c-a5a1-476867543c06.png" alt="Easy Logo">
+    <h1 id="title">Simulador de Crédito</h1>
+    <select id="langSelect" class="language-selector">
+      <option value="es">Español</option>
+      <option value="en">English</option>
+      <option value="it">Italiano</option>
+      <option value="fr">Français</option>
+    </select>
+  </header>
+  <form id="form">
+    <label for="amount" id="lbl_amount">Monto del crédito (COP)</label>
+    <input type="number" id="amount" placeholder="10000000">
+
+    <label for="rate" id="lbl_rate">Tasa de interés</label>
+    <input type="number" id="rate" placeholder="12">
+
+    <label for="rateType" id="lbl_rateType">Tipo de tasa</label>
+    <select id="rateType">
+      <option value="ea">E.A. (Efectiva Anual)</option>
+      <option value="nmv">N.M.V. (Nominal Mes Vencido)</option>
+      <option value="em">E.M. (Efectiva Mensual)</option>
+    </select>
+
+    <label for="term" id="lbl_term">Plazo (número de períodos)</label>
+    <input type="number" id="term" placeholder="12">
+
+    <label for="frequency" id="lbl_frequency">Frecuencia de pago</label>
+    <select id="frequency">
+      <option value="monthly">Mensual</option>
+      <option value="biweekly">Quincenal</option>
+    </select>
+
+    <label for="system" id="lbl_system">Sistema de amortización</label>
+    <select id="system">
+      <option value="french">Francés (Cuota Fija)</option>
+      <option value="german">Alemán (Amortización Fija)</option>
+      <option value="american">Americano</option>
+    </select>
+
+    <button type="button" id="calcBtn">Calcular</button>
+    <button type="button" id="exportBtn">Exportar CSV</button>
+  </form>
+
+  <div id="summary"></div>
+  <div style="overflow-x:auto">
+    <table id="schedule"></table>
+  </div>
+</div>
+<script>
+// Translation dictionary for supported languages
+const text = {
+  es: {
+    title: "Simulador de Crédito",
+    amount: "Monto del crédito (COP)",
+    rate: "Tasa de interés",
+    rateType: "Tipo de tasa",
+    term: "Plazo (número de períodos)",
+    frequency: "Frecuencia de pago",
+    system: "Sistema de amortización",
+    calc: "Calcular",
+    export: "Exportar CSV",
+    frequencyMonthly: "Mensual",
+    frequencyBiweekly: "Quincenal",
+    systemFrench: "Francés (Cuota Fija)",
+    systemGerman: "Alemán (Amortización Fija)",
+    systemAmerican: "Americano",
+    summaryPrefix: "Cuota: ",
+    summaryInterest: "Interés total: ",
+    summaryTotal: "Total pagado: ",
+    summaryCurrency: "COP"
+  },
+  en: {
+    title: "Credit Simulator",
+    amount: "Loan amount (COP)",
+    rate: "Interest rate",
+    rateType: "Rate type",
+    term: "Term (number of periods)",
+    frequency: "Payment frequency",
+    system: "Amortization system",
+    calc: "Calculate",
+    export: "Export CSV",
+    frequencyMonthly: "Monthly",
+    frequencyBiweekly: "Biweekly",
+    systemFrench: "French (Fixed Payment)",
+    systemGerman: "German (Fixed Principal)",
+    systemAmerican: "American",
+    summaryPrefix: "Payment: ",
+    summaryInterest: "Total interest: ",
+    summaryTotal: "Total paid: ",
+    summaryCurrency: "COP"
+  },
+  it: {
+    title: "Simulatore di Credito",
+    amount: "Importo del prestito (COP)",
+    rate: "Tasso di interesse",
+    rateType: "Tipo di tasso",
+    term: "Durata (numero di periodi)",
+    frequency: "Frequenza di pagamento",
+    system: "Sistema di ammortamento",
+    calc: "Calcola",
+    export: "Esporta CSV",
+    frequencyMonthly: "Mensile",
+    frequencyBiweekly: "Quindicinale",
+    systemFrench: "Francese (Rata fissa)",
+    systemGerman: "Tedesco (Quota capitale fissa)",
+    systemAmerican: "Americano",
+    summaryPrefix: "Rata: ",
+    summaryInterest: "Interessi totali: ",
+    summaryTotal: "Totale pagato: ",
+    summaryCurrency: "COP"
+  },
+  fr: {
+    title: "Simulateur de Crédit",
+    amount: "Montant du prêt (COP)",
+    rate: "Taux d'intérêt",
+    rateType: "Type de taux",
+    term: "Durée (nombre de périodes)",
+    frequency: "Fréquence de paiement",
+    system: "Système d'amortissement",
+    calc: "Calculer",
+    export: "Exporter CSV",
+    frequencyMonthly: "Mensuel",
+    frequencyBiweekly: "Bimensuel",
+    systemFrench: "Français (Paiement fixe)",
+    systemGerman: "Allemand (Amortissement fixe)",
+    systemAmerican: "Américain",
+    summaryPrefix: "Paiement: ",
+    summaryInterest: "Intérêt total: ",
+    summaryTotal: "Total payé: ",
+    summaryCurrency: "COP"
+  }
+};
+
+let currentLang = 'es';
+
+function updateLanguage() {
+  const t = text[currentLang];
+  document.getElementById('title').innerText = t.title;
+  document.getElementById('lbl_amount').innerText = t.amount;
+  document.getElementById('lbl_rate').innerText = t.rate;
+  document.getElementById('lbl_rateType').innerText = t.rateType;
+  document.getElementById('lbl_term').innerText = t.term;
+  document.getElementById('lbl_frequency').innerText = t.frequency;
+  document.getElementById('lbl_system').innerText = t.system;
+  document.getElementById('calcBtn').innerText = t.calc;
+  document.getElementById('exportBtn').innerText = t.export;
+  // update select options texts where dynamic
+  document.getElementById('rateType').options[0].text = "E.A. (Efectiva Anual)";
+  document.getElementById('rateType').options[1].text = "N.M.V. (Nominal Mes Vencido)";
+  document.getElementById('rateType').options[2].text = "E.M. (Efectiva Mensual)";
+  document.getElementById('frequency').options[0].text = t.frequencyMonthly;
+  document.getElementById('frequency').options[1].text = t.frequencyBiweekly;
+  document.getElementById('system').options[0].text = t.systemFrench;
+  document.getElementById('system').options[1].text = t.systemGerman;
+  document.getElementById('system').options[2].text = t.systemAmerican;
+}
+
+document.getElementById('langSelect').addEventListener('change', function() {
+  currentLang = this.value;
+  updateLanguage();
+});
+
+updateLanguage();
+
+// helper functions for rate conversions
+function effectiveAnnualToMonthly(rate) {
+  return Math.pow(1 + rate, 1 / 12) - 1;
+}
+
+function nominalMonthlyToMonthly(rate) {
+  return rate;
+}
+
+function effectiveMonthlyToMonthly(rate) {
+  return rate;
+}
+
+function calculate() {
+  const principal = parseFloat(document.getElementById('amount').value);
+  let rate = parseFloat(document.getElementById('rate').value) / 100;
+  const rateType = document.getElementById('rateType').value;
+  let periods = parseInt(document.getElementById('term').value);
+  const frequency = document.getElementById('frequency').value;
+  const system = document.getElementById('system').value;
+
+  if (isNaN(principal) || isNaN(rate) || isNaN(periods)) {
+    alert('Por favor ingrese valores válidos.');
+    return;
+  }
+
+  if (frequency === 'biweekly') {
+    periods *= 2; // approximate biweekly as twice monthly
+  }
+
+  // convert rate type to monthly rate
+  let monthlyRate;
+  if (rateType === 'ea') {
+    monthlyRate = effectiveAnnualToMonthly(rate);
+  } else if (rateType === 'nmv') {
+    // nominal annual rate distributed monthly
+    monthlyRate = nominalMonthlyToMonthly(rate / 12);
+  } else {
+    monthlyRate = effectiveMonthlyToMonthly(rate);
+  }
+
+  let rows = [];
+  let balance = principal;
+  let payment = 0;
+  let totalInterest = 0;
+
+  if (system === 'french') {
+    payment = (balance * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -periods));
+    for (let i = 1; i <= periods; i++) {
+      const interest = balance * monthlyRate;
+      const principalPay = payment - interest;
+      balance = balance - principalPay;
+      rows.push({
+        period: i,
+        payment: payment,
+        interest: interest,
+        principal: principalPay,
+        balance: Math.max(balance, 0)
+      });
+      totalInterest += interest;
+    }
+  } else if (system === 'german') {
+    const amort = principal / periods;
+    for (let i = 1; i <= periods; i++) {
+      const interest = balance * monthlyRate;
+      payment = amort + interest;
+      balance = balance - amort;
+      rows.push({
+        period: i,
+        payment: payment,
+        interest: interest,
+        principal: amort,
+        balance: Math.max(balance, 0)
+      });
+      totalInterest += interest;
+    }
+  } else if (system === 'american') {
+    const interestPayment = principal * monthlyRate;
+    for (let i = 1; i <= periods; i++) {
+      if (i < periods) {
+        payment = interestPayment;
+        rows.push({
+          period: i,
+          payment: payment,
+          interest: payment,
+          principal: 0,
+          balance: balance
+        });
+        totalInterest += payment;
+      } else {
+        payment = interestPayment + principal;
+        rows.push({
+          period: i,
+          payment: payment,
+          interest: interestPayment,
+          principal: principal,
+          balance: 0
+        });
+        totalInterest += interestPayment;
+      }
+    }
+  }
+
+  // update summary text
+  const t = text[currentLang];
+  const summaryText =
+    t.summaryPrefix +
+    payment.toFixed(2) +
+    ' ' +
+    t.summaryCurrency +
+    ', ' +
+    t.summaryInterest +
+    totalInterest.toFixed(2) +
+    ' ' +
+    t.summaryCurrency +
+    ', ' +
+    t.summaryTotal +
+    (principal + totalInterest).toFixed(2) +
+    ' ' +
+    t.summaryCurrency;
+  document.getElementById('summary').innerText = summaryText;
+
+  // build the amortization table
+  const table = document.getElementById('schedule');
+  table.innerHTML = '';
+  const headerRow = document.createElement('tr');
+  const headers = ['#', 'Pago', 'Interés', 'Capital', 'Saldo'];
+  headers.forEach((h) => {
+    const th = document.createElement('th');
+    th.innerText = h;
+    headerRow.appendChild(th);
+  });
+  table.appendChild(headerRow);
+
+  rows.forEach((r) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td>' +
+      r.period +
+      '</td><td>' +
+      r.payment.toFixed(2) +
+      '</td><td>' +
+      r.interest.toFixed(2) +
+      '</td><td>' +
+      r.principal.toFixed(2) +
+      '</td><td>' +
+      r.balance.toFixed(2) +
+      '</td>';
+    table.appendChild(tr);
+  });
+
+  // store rows for export
+  window._scheduleRows = rows;
+}
+
+document.getElementById('calcBtn').addEventListener('click', calculate);
+
+document.getElementById('exportBtn').addEventListener('click', function () {
+  if (!window._scheduleRows || window._scheduleRows.length === 0) {
+    alert(currentLang === 'es' ? 'Primero calcule la tabla.' : currentLang === 'en' ? 'Please calculate first.' : currentLang === 'it' ? 'Calcola prima la tabella.' : 'Veuillez d\'abord calculer le tableau.');
+    return;
+  }
+  let csv = '#,Pago,Interés,Capital,Saldo\n';
+  window._scheduleRows.forEach((r) => {
+    csv +=
+      r.period +
+      ',' +
+      r.payment.toFixed(2) +
+      ',' +
+      r.interest.toFixed(2) +
+      ',' +
+      r.principal.toFixed(2) +
+      ',' +
+      r.balance.toFixed(2) +
+      '\n';
+  });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'amortization_schedule.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+</script>
+</body>
+</html>
